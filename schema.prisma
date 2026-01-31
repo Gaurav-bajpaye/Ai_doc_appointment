@@ -1,0 +1,72 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Doctor {
+  id           String        @id @default(cuid())
+  name         String
+  specialty    String
+  email        String?
+  phone        String?
+  available    Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  appointments Appointment[]
+  timeSlots    TimeSlot[]
+}
+
+model Patient {
+  id           String        @id @default(cuid())
+  name         String
+  phone        String        @unique
+  whatsappId   String?       @unique
+  email        String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  appointments Appointment[]
+}
+
+model Appointment {
+  id        String   @id @default(cuid())
+  doctorId  String
+  patientId String
+  date      DateTime
+  time      String
+  status    String   @default("PENDING") // PENDING, CONFIRMED, CANCELLED, COMPLETED, RESCHEDULED
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  doctor    Doctor   @relation(fields: [doctorId], references: [id])
+  patient   Patient  @relation(fields: [patientId], references: [id])
+
+  @@index([doctorId, date])
+  @@index([patientId])
+}
+
+model TimeSlot {
+  id        String @id @default(cuid())
+  doctorId  String
+  dayOfWeek Int    // 0 = Sunday, 1 = Monday, etc.
+  startTime String // Format: "HH:mm"
+  endTime   String // Format: "HH:mm"
+  doctor    Doctor @relation(fields: [doctorId], references: [id])
+
+  @@unique([doctorId, dayOfWeek, startTime])
+}
+
+model ConversationState {
+  id          String   @id @default(cuid())
+  whatsappId  String   @unique
+  context     String   // JSON string of conversation context
+  lastMessage String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
